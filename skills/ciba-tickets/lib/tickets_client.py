@@ -38,18 +38,33 @@ def load_env_file(path: Path) -> dict[str, str]:
 def load_config(project_root: Path | None = None) -> Config:
     import os
 
+    # Load project-level .env (if project root provided)
     env: dict[str, str] = {}
     if project_root:
         env = load_env_file(project_root / ".env")
 
+    # Load skill-level config.env as fallback (sits alongside this lib/ directory)
+    skill_env = load_env_file(Path(__file__).resolve().parent.parent / "config.env")
+
     base_url = (
         os.environ.get("CIBA_TICKETS_BASE_URL")
         or env.get("APP_URL")
+        or skill_env.get("APP_URL")
         or "http://localhost"
     ).rstrip("/")
 
-    password = os.environ.get("CIBA_TICKETS_PASSWORD") or env.get("AUTH_PASSWORD") or ""
-    api_token = os.environ.get("CIBA_TICKETS_API_TOKEN") or env.get("API_TOKEN") or ""
+    password = (
+        os.environ.get("CIBA_TICKETS_PASSWORD")
+        or env.get("AUTH_PASSWORD")
+        or skill_env.get("AUTH_PASSWORD")
+        or ""
+    )
+    api_token = (
+        os.environ.get("CIBA_TICKETS_API_TOKEN")
+        or env.get("API_TOKEN")
+        or skill_env.get("API_TOKEN")
+        or ""
+    )
 
     db_path: Path | None = None
     explicit_db = os.environ.get("CIBA_TICKETS_DB_PATH")
