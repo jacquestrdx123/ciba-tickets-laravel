@@ -173,15 +173,6 @@ const stats = computed(() => {
 
 const statCards = computed(() => [
     {
-        key: 'total',
-        label: 'Indexed tickets',
-        value: stats.value.total,
-        hint: 'In server cache',
-        icon: 'heroicons:circle-stack',
-        tint: 'from-slate-500/15 to-slate-600/5 ring-slate-500/10 text-slate-600 dark:text-slate-400',
-        iconBg: 'bg-slate-500/10 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300',
-    },
-    {
         key: 'open',
         label: 'Open tickets',
         value: stats.value.total - stats.value.customerClosedCount,
@@ -198,6 +189,15 @@ const statCards = computed(() => [
         icon: 'heroicons:archive-box-x-mark',
         tint: 'from-gray-500/15 to-gray-600/5 ring-gray-500/15 text-gray-700 dark:text-gray-300',
         iconBg: 'bg-gray-500/10 text-gray-600 dark:bg-gray-400/15 dark:text-gray-300',
+    },
+    {
+        key: 'total',
+        label: 'Indexed tickets',
+        value: stats.value.total,
+        hint: 'In server cache',
+        icon: 'heroicons:circle-stack',
+        tint: 'from-slate-500/15 to-slate-600/5 ring-slate-500/10 text-slate-600 dark:text-slate-400',
+        iconBg: 'bg-slate-500/10 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300',
     },
     {
         key: 'needs',
