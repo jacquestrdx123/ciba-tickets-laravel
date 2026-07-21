@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import Badge from './Ui/Badge.vue'
-import { githubBranchListForDisplay, githubBranchBadgeColor, githubBranchBadgeTitle } from '../utils/githubBranch'
+import { githubBranchListForDisplay, githubBranchBadgeColor, githubBranchBadgeTitle, normalizeGithubBranch } from '../utils/githubBranch'
 
 const props = defineProps({
     ticket: { type: Object, default: null },
@@ -11,12 +11,7 @@ const props = defineProps({
 
 const branchList = computed(() => {
     if (props.branches?.length) {
-        return props.branches.map((b) => ({
-            name: b.name,
-            is_default: b.is_default ?? false,
-            merged: true,
-            openPr: false,
-        }))
+        return props.branches.map(normalizeGithubBranch)
     }
     return props.ticket ? githubBranchListForDisplay(props.ticket) : []
 })

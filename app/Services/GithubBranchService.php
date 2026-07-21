@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Http;
 
 class GithubBranchService
 {
+    /** @var array<string, array{merged: bool|null, ahead_by: int|null, behind_by: int|null}> */
+    private array $mergeStatusCache = [];
+
     /** @return array{synced: int, synced_at: \Illuminate\Support\Carbon} */
     public function sync(): array
     {
@@ -51,14 +54,62 @@ class GithubBranchService
                 continue;
             }
 
+            $isDefault = $name === $defaultBranch;
+            $status = $isDefault
+                ? ['merged' => true, 'ahead_by' => 0, 'behind_by' => 0]
+                : $this->mergeStatusFor($name, $defaultBranch);
+
             $matched[] = [
                 'name'       => $name,
-                'is_default' => $name === $defaultBranch,
+                'is_default' => $isDefault,
                 'sha'        => $branch['commit']['sha'] ?? null,
+                'merged'     => $status['merged'],
+                'ahead_by'   => $status['ahead_by'],
+                'behind_by'  => $status['behind_by'],
             ];
         }
 
         return $matched;
+    }
+
+    /**
+     * Determine whether a branch has been pulled into the default branch.
+     * "merged" means the branch has no commits that aren't already in the
+     * default branch (ahead_by === 0). Results are memoised per branch so a
+     * branch shared across tickets is only fetched once. A null merged value
+     * means the status could not be determined (e.g. compare API failure).
+     *
+     * @return array{merged: bool|null, ahead_by: int|null, behind_by: int|null}
+     */
+    private function mergeStatusFor(string $branch, string $defaultBranch): array
+    {
+        if (array_key_exists($branch, $this->mergeStatusCache)) {
+            return $this->mergeStatusCache[$branch];
+        }
+
+        $unknown = ['merged' => null, 'ahead_by' => null, 'behind_by' => null];
+
+        try {
+            $owner = config('app.github_owner');
+            $repo = config('app.github_repo');
+            $base = rawurlencode($defaultBranch);
+            $head = rawurlencode($branch);
+            $compare = $this->githubFetch("/repos/{$owner}/{$repo}/compare/{$base}...{$head}");
+
+            if (!is_array($compare) || !array_key_exists('ahead_by', $compare)) {
+                return $this->mergeStatusCache[$branch] = $unknown;
+            }
+
+            $aheadBy = (int) $compare['ahead_by'];
+
+            return $this->mergeStatusCache[$branch] = [
+                'merged'    => $aheadBy === 0,
+                'ahead_by'  => $aheadBy,
+                'behind_by' => (int) ($compare['behind_by'] ?? 0),
+            ];
+        } catch (\Throwable $e) {
+            return $this->mergeStatusCache[$branch] = $unknown;
+        }
     }
 
     /** @return array<int, array<string, mixed>> */
