@@ -25,6 +25,7 @@ import { downloadCsv, ticketsToCsv } from '../utils/csvExport'
 import TicketAwaitingClientAction from '../Components/TicketAwaitingClientAction.vue'
 import TicketCategoryBadge from '../Components/TicketCategoryBadge.vue'
 import GithubBranchesCell from '../Components/GithubBranchesCell.vue'
+import { primaryBranchStats } from '../utils/githubBranch'
 import TicketPriorityAction from '../Components/TicketPriorityAction.vue'
 import { usePriorityTriage } from '../composables/usePriorityTriage'
 
@@ -584,7 +585,8 @@ function toggleCustomerClosedQueue() {
                                 <tr>
                                     <th class="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Ticket</th>
                                     <th class="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Branch</th>
-                                    <th class="whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Commits</th>
+                                    <th class="whitespace-nowrap px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" title="Commits on the primary branch not yet in the default branch">Ahead</th>
+                                    <th class="whitespace-nowrap px-4 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" title="Commits in the default branch not yet on the primary branch">Behind</th>
                                     <th class="min-w-[12rem] max-w-md px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Subject</th>
                                     <th class="min-w-[10rem] max-w-xs px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Category</th>
                                     <th class="w-[7.5rem] whitespace-nowrap px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Priority</th>
@@ -633,8 +635,23 @@ function toggleCustomerClosedQueue() {
                                     <td class="border-b border-gray-100 px-4 py-3.5 align-middle dark:border-gray-800/80" @click.stop>
                                         <GithubBranchesCell :ticket="ticket" compact />
                                     </td>
-                                    <td class="border-b border-gray-100 px-4 py-3.5 align-middle tabular-nums text-gray-700 dark:border-gray-800/80 dark:text-gray-300">
-                                        {{ ticket.github_commit_count != null ? ticket.github_commit_count : '—' }}
+                                    <td class="border-b border-gray-100 px-4 py-3.5 text-right align-middle tabular-nums dark:border-gray-800/80">
+                                        <span
+                                            v-if="primaryBranchStats(ticket).ahead != null"
+                                            :class="primaryBranchStats(ticket).ahead > 0 ? 'font-medium text-amber-600 dark:text-amber-400' : 'text-gray-400 dark:text-gray-500'"
+                                        >
+                                            {{ primaryBranchStats(ticket).ahead }}
+                                        </span>
+                                        <span v-else class="text-gray-300 dark:text-gray-600">—</span>
+                                    </td>
+                                    <td class="border-b border-gray-100 px-4 py-3.5 text-right align-middle tabular-nums dark:border-gray-800/80">
+                                        <span
+                                            v-if="primaryBranchStats(ticket).behind != null"
+                                            :class="primaryBranchStats(ticket).behind > 0 ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400 dark:text-gray-500'"
+                                        >
+                                            {{ primaryBranchStats(ticket).behind }}
+                                        </span>
+                                        <span v-else class="text-gray-300 dark:text-gray-600">—</span>
                                     </td>
                                     <td class="border-b border-gray-100 px-4 py-3.5 align-middle dark:border-gray-800/80">
                                         <span class="line-clamp-2 whitespace-normal font-medium text-gray-900 dark:text-gray-100">

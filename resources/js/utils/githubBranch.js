@@ -19,6 +19,24 @@ export function githubBranchListForDisplay(ticket) {
     return branchesFromTicket(ticket).map(normalizeGithubBranch)
 }
 
+/**
+ * Ahead/behind counts for the ticket's primary branch (github_branch_name,
+ * falling back to the first branch) relative to the default branch. Returns
+ * nulls when the ticket has no branch or the counts weren't synced.
+ */
+export function primaryBranchStats(ticket) {
+    const branches = branchesFromTicket(ticket)
+    if (!branches.length) return { ahead: null, behind: null }
+
+    const primaryName = ticket?.github_branch_name ?? branches[0]?.name
+    const branch = branches.find((b) => b.name === primaryName) ?? branches[0]
+
+    return {
+        ahead: branch?.ahead_by ?? null,
+        behind: branch?.behind_by ?? null,
+    }
+}
+
 export function isPrimaryGithubBranch(primary, branchName) {
     return primary === branchName
 }
